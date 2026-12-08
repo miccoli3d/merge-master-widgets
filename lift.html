@@ -27,12 +27,12 @@ Chrome, on a light page and on a dark one).
 <!-- 11 November 2026: "light dark" was wrong on Superhive: it follows the computer's own setting, not the
 page's, so with Windows in dark mode the frame differed from Superhive's light page and the browser painted
 it black. "normal" is what Superhive's page has, so the two always match and the frame stays see-through. -->
-<!-- 8 December 2026: Superhive now has a dark mode (Light / System / Dark, System by default), and with "normal"
-the frame differed from the dark page and the browser painted it white. Inside an iframe the browser always follows
-the computer's own setting, never the page's, so no setting here alone matches both of Superhive's: "light dark"
-here and color-scheme:light dark on the iframe itself (make_superhive_pages.py) make the two always follow the
-computer, so they always match, whatever Superhive's choice (checked in Chrome, Superhive light and dark, Windows
-dark). Should Superhive drop that line from the iframe, the two still match with Superhive on System. -->
+<!-- 8 December 2026: Superhive now has a dark mode (Light / System / Dark). A see-through frame is painted white or
+black whenever its light / dark setting differs from the page's, and inside an iframe the browser follows the
+computer's setting, never the page's; Superhive also drops color-scheme from the iframe when the page is saved. So the
+frame is no longer see-through on Superhive: bg=<colour>, the ground the frame sits on (make_superhive_pages.py finds
+it), is painted behind everything, and the page keeps that ground in both of Superhive's modes. Without bg (the
+preview) it stays see-through, and "light dark" matches Superhive on System. -->
 <meta name="color-scheme" content="light dark">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
@@ -81,6 +81,7 @@ dark). Should Superhive drop that line from the iframe, the two still match with
 </div>
 <script>
   const q = new URLSearchParams(window.MM_PARAMS || location.search);
+  if (/^#[0-9a-f]{3,8}$/i.test(q.get("bg") || "")) document.documentElement.style.background = q.get("bg");
   const box = document.getElementById("box"), obj = document.getElementById("obj"), spot = document.getElementById("spot");
   const pic = document.getElementById("pic");
   pic.src = document.getElementById("spotpic").src = document.getElementById("bloom").src =
