@@ -27,7 +27,13 @@ Chrome, on a light page and on a dark one).
 <!-- 11 November 2026: "light dark" was wrong on Superhive: it follows the computer's own setting, not the
 page's, so with Windows in dark mode the frame differed from Superhive's light page and the browser painted
 it black. "normal" is what Superhive's page has, so the two always match and the frame stays see-through. -->
-<meta name="color-scheme" content="normal">
+<!-- 8 December 2026: Superhive now has a dark mode (Light / System / Dark, System by default), and with "normal"
+the frame differed from the dark page and the browser painted it white. Inside an iframe the browser always follows
+the computer's own setting, never the page's, so no setting here alone matches both of Superhive's: "light dark"
+here and color-scheme:light dark on the iframe itself (make_superhive_pages.py) make the two always follow the
+computer, so they always match, whatever Superhive's choice (checked in Chrome, Superhive light and dark, Windows
+dark). Should Superhive drop that line from the iframe, the two still match with Superhive on System. -->
+<meta name="color-scheme" content="light dark">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   .box { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; perspective: 900px; }
