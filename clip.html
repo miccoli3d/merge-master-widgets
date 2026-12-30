@@ -7,7 +7,7 @@
 <!--
 A short silent clip that plays by itself in a loop, as a GIF would, for the opening of the Superhive About (Mattia,
 30 December 2026: the two cylinders not merged, the cursor, the wheel, Merge, the merged cylinders).
-  clip.html?v=<name>&alt=<words>&bg=<colour>
+  clip.html?v=<name>&alt=<words>&bg=<colour>   [&r=16x9&frame=1]   [&strip=420:594:700]
 The clip's files sit beside this page: <name>.mp4 (the clip), <name>.webp (its first frame, shown while it loads) and
 <name>_end.webp (the finished result, shown instead when the computer asks for less motion or the browser won't play
 it by itself, as an iPhone in Low Power Mode).
@@ -24,6 +24,15 @@ r=16x9&frame=1 (Mattia, 30 December 2026, the old way and Merge Master on the ra
 modeling headaches"): a clip that is not square, filling a frame of its own shape, with the rounded corners of the
 page's pictures instead of edges fading into the ground (a light picture fading into the night blue looked dirty), and
 no growing under the mouse (the frame would cut its labels). Without them, the square clip as before.
+strip=<most>:<row>:<low> (Mattia, 30 December 2026, in the evening: the stopwatch "al centro della pagina"): the clip is
+720 wide and taller than wide, the square of the cylinders on top and under it a band with the stopwatch. The frame
+is then as large as the whole row of the page (the title over it, the square's own place kept free in the row): the
+square goes where its place is, as large as the frame lets it and never over <most> pixels, on the right when the
+title is beside it and at the bottom when the title is above it (a phone); the band goes on the frame's middle,
+which is the page's, with its top at <row> of the square's 720 rows (so at the same height as in the square). When
+the title is above (a phone, a tablet) the band goes under the cylinders and under Ctrl Z, its top at row <low> of
+the square, which is drawn that much smaller so that both fit in its place. One video for both: they never drift apart. The band
+is laid over with "lighten", so its ground never hides the cylinders under it.
 bg= as in the other widgets (8 December 2026): the ground the frame sits on, painted behind everything, since a
 see-through frame shows white or black on Superhive. Without bg the frame paints the clips' own ground, the page's night
 blue #10111C, never see-through: in a dark browser a see-through frame got a dark grey behind it, which showed through
@@ -50,6 +59,11 @@ the clip's faded edges as a dark halo (Mattia saw it in the preview, 30 December
   .box:hover .clip { transform: scale(1.07); }
   .clip.framed { -webkit-mask-image: none; mask-image: none; border-radius: 4px; overflow: hidden; }
   .box:hover .clip.framed { transform: none; }
+  .box.strip { display: block; }
+  .box.strip .clip { position: absolute; }
+  .box.strip:hover .clip { transform: none; }
+  .box.strip .clip:hover { transform: scale(1.07); }
+  .band { position: absolute; display: block; pointer-events: none; mix-blend-mode: lighten; }
   @media (prefers-reduced-motion: reduce) { .clip { transition: none; } .box:hover .clip { transform: none; } }
 </style>
 </head>
@@ -78,22 +92,55 @@ the clip's faded edges as a dark halo (Mattia saw it in the preview, 30 December
     cv.width = Math.round(720 * a);
   }
   if (q.get("frame") === "1") clip.classList.add("framed");
+  let draw = src => pen.drawImage(src, 0, 0, cv.width, cv.height);   // a frame of the video, or a still, onto the canvas
+  const strip = /^(\d+):(\d+)(?::(\d+))?$/.exec(q.get("strip") || "");
+  let band = null;
+  if (strip) {
+    const most = +strip[1], at = +strip[2], low = +strip[3] || at;
+    box.classList.add("strip");
+    band = document.createElement("canvas");
+    band.className = "band"; band.width = 720; band.height = 120; band.setAttribute("aria-hidden", "true");
+    box.appendChild(band);
+    const pen2 = band.getContext("2d");
+    const place = () => {
+      const W = innerWidth, H = innerHeight, beside = W >= 1.4 * H;     // beside the title, or under it
+      const S = Math.min(beside ? H : W, most), x = beside ? W - S : 0, y = beside ? (H - S) / 2 : H - S;
+      let s = S, sx = x, row = at, mid = W / 2;                         // beside: the band on the page's middle
+      if (!beside) { s = S * 720 / (low + band.height); sx = x + (S - s) / 2; row = low; mid = x + S / 2; }
+      const k = s / 720;
+      Object.assign(clip.style, { left: sx + "px", top: y + "px", width: s + "px", height: s + "px" });
+      Object.assign(band.style, { left: mid - 360 * k + "px", top: y + row * k + "px",
+                                  width: 720 * k + "px", height: band.height * k + "px" });
+    };
+    draw = src => {
+      const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight;
+      if (!w || h <= w) return;
+      if (band.height !== h - w) { band.height = h - w; place(); }
+      pen.drawImage(src, 0, 0, w, w, 0, 0, cv.width, cv.height);
+      pen2.drawImage(src, 0, w, w, h - w, 0, 0, band.width, band.height);
+    };
+    addEventListener("resize", place);             // and whenever the frame changes size: it may have none yet
+    if ("ResizeObserver" in window) new ResizeObserver(place).observe(document.documentElement);
+    place();
+  }
   let shown = false;                                  // the still is fetched only if it is needed
   const showStill = () => {
     if (shown) return;
-    shown = true; still.src = base + name + "_end.webp"; clip.classList.add("still"); vid.pause();
+    shown = true; vid.pause();
+    if (band) { still.onload = () => draw(still); still.src = base + name + "_end.webp"; return; }   // both parts, on the canvases
+    still.src = base + name + "_end.webp"; clip.classList.add("still");
   };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     showStill();
   } else {
     const first = new Image();                       // the first frame on the canvas at once, over the video
-    first.onload = () => { if (!vid.currentTime) pen.drawImage(first, 0, 0, cv.width, cv.height); };
+    first.onload = () => { if (!vid.currentTime) draw(first); };
     first.src = vid.poster = base + name + ".webp";
     vid.muted = true;
     vid.src = base + name + ".mp4";
     vid.addEventListener("error", showStill);
     // each new frame of the video onto the canvas
-    const paint = () => { if (vid.readyState >= 2) pen.drawImage(vid, 0, 0, cv.width, cv.height); };
+    const paint = () => { if (vid.readyState >= 2) draw(vid); };
     if ("requestVideoFrameCallback" in vid) {
       const each = () => { paint(); vid.requestVideoFrameCallback(each); };
       vid.requestVideoFrameCallback(each);
