@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merge Master animation</title>
+<!--
+A short silent clip that plays by itself in a loop, as a GIF would, for the opening of the Superhive About (Mattia,
+30 December 2026: the two cylinders not merged, the cursor, the wheel, Merge, the merged cylinders).
+  clip.html?v=<name>&alt=<words>&bg=<colour>
+The clip's files sit beside this page: <name>.mp4 (the clip), <name>.webp (its first frame, shown while it loads) and
+<name>_end.webp (the finished result, shown instead when the computer asks for less motion or the browser won't play
+it by itself, as an iPhone in Low Power Mode).
+A video, not a GIF: the same 8 seconds weigh 0.4 MB as a video and 8 to 13 MB as a GIF, whose 256 colours also band
+the glows ("make it all light, so the page loads fast").
+Under the cursor (Mattia): the clip grows a little, to be seen better. The cursor first disappeared over it, so the
+clip's own was the only one; then he wanted it back, to try (30 December 2026): it stays, as on the rest of the page.
+The frames are painted on a canvas over the video, not shown by the video itself (Mattia, 30 December 2026: "a dark
+halo round the square, missing colours"): a browser often hands a video to the graphics card, which turns its colours
+a little differently from the page's, so its night blue came out grey and the clip showed as a darker square. On a
+canvas every frame has the page's own colours, the night blue exactly the page's, so there is no square at all. The
+canvas shows the first frame from the start, so the video under it is never seen. The edges still fade into the ground.
+r=16x9&frame=1 (Mattia, 30 December 2026, the old way and Merge Master on the race car's fin, under "No more
+modeling headaches"): a clip that is not square, filling a frame of its own shape, with the rounded corners of the
+page's pictures instead of edges fading into the ground (a light picture fading into the night blue looked dirty), and
+no growing under the mouse (the frame would cut its labels). Without them, the square clip as before.
+bg= as in the other widgets (8 December 2026): the ground the frame sits on, painted behind everything, since a
+see-through frame shows white or black on Superhive. Without bg the frame paints the clips' own ground, the page's night
+blue #10111C, never see-through: in a dark browser a see-through frame got a dark grey behind it, which showed through
+the clip's faded edges as a dark halo (Mattia saw it in the preview, 30 December 2026).
+-->
+<meta name="color-scheme" content="light dark">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  .box { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  /* a square as large as the frame's shorter side: the cylinders fill its middle 80 %, as picture 01 did in lift.html */
+  .clip { position: relative; flex: none; width: min(100vw, 100vh); height: min(100vw, 100vh);
+          transition: transform .6s cubic-bezier(.2, .7, .2, 1); will-change: transform;
+          -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%),
+                              linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
+          -webkit-mask-composite: source-in;
+                  mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%),
+                              linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%);
+                  mask-composite: intersect; }
+  .clip video, .clip img, .clip canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+                           user-select: none; -webkit-user-drag: none; pointer-events: none; }
+  .clip img { display: none; }
+  .clip.still video, .clip.still canvas { display: none; }
+  .clip.still img { display: block; }
+  .box:hover .clip { transform: scale(1.07); }
+  .clip.framed { -webkit-mask-image: none; mask-image: none; border-radius: 4px; overflow: hidden; }
+  .box:hover .clip.framed { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .clip { transition: none; } .box:hover .clip { transform: none; } }
+</style>
+</head>
+<body>
+<div class="box" id="box" role="img">
+  <div class="clip" id="clip">
+    <video id="vid" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+    <canvas id="cv" width="720" height="720" aria-hidden="true"></canvas>
+    <img id="still" alt="" aria-hidden="true">
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(window.MM_PARAMS || location.search);
+  document.documentElement.style.background = /^#[0-9a-f]{3,8}$/i.test(q.get("bg") || "") ? q.get("bg") : "#10111C";
+  const name = /^[a-z0-9_-]+$/.test(q.get("v") || "") ? q.get("v") : "intro";
+  const base = window.MM_BASE || "";                 // the preview gives the folder of the files; online they sit here
+  const box = document.getElementById("box"), clip = document.getElementById("clip");
+  const vid = document.getElementById("vid"), still = document.getElementById("still");
+  const cv = document.getElementById("cv"), pen = cv.getContext("2d");
+  box.setAttribute("aria-label", q.get("alt") || "");
+  const ratio = /^(\d+)x(\d+)$/.exec(q.get("r") || "");   // a clip that is not square: as wide as the frame lets it
+  if (ratio) {
+    const a = ratio[1] / ratio[2];
+    clip.style.width = `min(100vw, calc(100vh * ${a}))`;
+    clip.style.height = `min(100vh, calc(100vw / ${a}))`;
+    cv.width = Math.round(720 * a);
+  }
+  if (q.get("frame") === "1") clip.classList.add("framed");
+  let shown = false;                                  // the still is fetched only if it is needed
+  const showStill = () => {
+    if (shown) return;
+    shown = true; still.src = base + name + "_end.webp"; clip.classList.add("still"); vid.pause();
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    showStill();
+  } else {
+    const first = new Image();                       // the first frame on the canvas at once, over the video
+    first.onload = () => { if (!vid.currentTime) pen.drawImage(first, 0, 0, cv.width, cv.height); };
+    first.src = vid.poster = base + name + ".webp";
+    vid.muted = true;
+    vid.src = base + name + ".mp4";
+    vid.addEventListener("error", showStill);
+    // each new frame of the video onto the canvas
+    const paint = () => { if (vid.readyState >= 2) pen.drawImage(vid, 0, 0, cv.width, cv.height); };
+    if ("requestVideoFrameCallback" in vid) {
+      const each = () => { paint(); vid.requestVideoFrameCallback(each); };
+      vid.requestVideoFrameCallback(each);
+    } else {
+      const each = () => { if (!vid.paused) paint(); requestAnimationFrame(each); };
+      requestAnimationFrame(each);
+    }
+    const p = vid.play();
+    if (p && p.catch) p.catch(e => { if (e && e.name === "NotAllowedError") showStill(); });
+  }
+</script>
+</body>
+</html>
